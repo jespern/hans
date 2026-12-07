@@ -1,0 +1,14 @@
+{
+  "domain": "hans",
+  "name": "HANS — Sierra Nevada",
+  "codeowners": ["@jespern"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "after_dependencies": ["lovelace"],
+  "documentation": "https://github.com/jespern/hans",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/jespern/hans/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

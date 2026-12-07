@@ -1,0 +1,354 @@
+{
+  "StartDates": [
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-11",
+    "2026-12-12",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+    "2027-01-04",
+    "2027-01-05"
+  ],
+  "ConsumptionNumDays": [
+    1
+  ],
+  "HasAnySpotWithLastSeats": false,
+  "LowestPricesLimits": {
+    "1": 43.0
+  },
+  "HighestPricesLimits": {
+    "1": 68.4
+  },
+  "SplitterListValues": {},
+  "SplittedTasksTables": [
+    {
+      "Splitter": null,
+      "SpotModels": {
+        "1": {
+          "2026-12-07": {
+            "InvolvedTasks": [
+              "cf04c2ba-164c-4a70-ac02-577878785dbe"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7289,
+            "RemainingPercentage": 91,
+            "Price": 43.0
+          },
+          "2026-12-08": {
+            "InvolvedTasks": [
+              "f2ed0019-5383-48fa-aab9-441a8d23bbfc"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7828,
+            "RemainingPercentage": 97,
+            "Price": 43.0
+          },
+          "2026-12-09": {
+            "InvolvedTasks": [
+              "9d0ec9ba-3c09-4168-9e93-c7803c6657c9"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7913,
+            "RemainingPercentage": 98,
+            "Price": 43.0
+          },
+          "2026-12-10": {
+            "InvolvedTasks": [
+              "a714aefe-8640-42ce-9715-2f83be806f73"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7932,
+            "RemainingPercentage": 99,
+            "Price": 43.0
+          },
+          "2026-12-11": {
+            "InvolvedTasks": [
+              "44181a8d-17b1-4ed1-a3db-835e80e9f356"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7930,
+            "RemainingPercentage": 99,
+            "Price": 43.0
+          },
+          "2026-12-12": {
+            "InvolvedTasks": [
+              "c07eca1b-d1f8-4401-a518-69880883767a"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7892,
+            "RemainingPercentage": 98,
+            "Price": 59.17
+          },
+          "2026-12-13": {
+            "InvolvedTasks": [
+              "2fc26125-41f9-474b-94ff-58379ddf4e09"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7913,
+            "RemainingPercentage": 98,
+            "Price": 59.17
+          },
+          "2026-12-14": {
+            "InvolvedTasks": [
+              "1aff6c34-3a23-4728-a974-4fb676690234"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7940,
+            "RemainingPercentage": 99,
+            "Price": 59.17
+          },
+          "2026-12-15": {
+            "InvolvedTasks": [
+              "45391730-286f-4ea7-83d4-84d901beac56"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7854,
+            "RemainingPercentage": 98,
+            "Price": 57.95
+          },
+          "2026-12-16": {
+            "InvolvedTasks": [
+              "17dc3d0a-eb1a-44e9-83c3-26ae97135a37"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7904,
+            "RemainingPercentage": 98,
+            "Price": 57.95
+          },
+          "2026-12-17": {
+            "InvolvedTasks": [
+              "3787b703-989f-4d20-8f96-4bcd101056d1"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7903,
+            "RemainingPercentage": 98,
+            "Price": 57.95
+          },
+          "2026-12-18": {
+            "InvolvedTasks": [
+              "cc506cc6-9a69-471c-a2f8-decd82e04c84"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7884,
+            "RemainingPercentage": 98,
+            "Price": 57.95
+          },
+          "2026-12-19": {
+            "InvolvedTasks": [
+              "308408ff-da4c-43d5-aa05-29c23f8d99d3"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7812,
+            "RemainingPercentage": 97,
+            "Price": 64.12
+          },
+          "2026-12-20": {
+            "InvolvedTasks": [
+              "2e31fea7-c150-4fea-8dc7-98153458f1b2"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7749,
+            "RemainingPercentage": 96,
+            "Price": 64.12
+          },
+          "2026-12-21": {
+            "InvolvedTasks": [
+              "ecbd6dd3-29b4-4f48-afb9-0aefbb44619a"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7745,
+            "RemainingPercentage": 96,
+            "Price": 64.12
+          },
+          "2026-12-22": {
+            "InvolvedTasks": [
+              "aae6dfad-d1b5-4a01-883d-4fc4a193c968"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7726,
+            "RemainingPercentage": 96,
+            "Price": 64.12
+          },
+          "2026-12-23": {
+            "InvolvedTasks": [
+              "442a5b28-0bc3-4393-9dca-20898a870b42"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7768,
+            "RemainingPercentage": 97,
+            "Price": 64.12
+          },
+          "2026-12-24": {
+            "InvolvedTasks": [
+              "ea5afe9d-8469-4985-8751-66624ef4d32e"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7822,
+            "RemainingPercentage": 97,
+            "Price": 64.12
+          },
+          "2026-12-25": {
+            "InvolvedTasks": [
+              "3f27c66a-f2a1-41eb-90bd-1d61b492e42b"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7806,
+            "RemainingPercentage": 97,
+            "Price": 68.4
+          },
+          "2026-12-26": {
+            "InvolvedTasks": [
+              "89c7deff-4eaf-4a77-8a3d-6e3544491b99"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7796,
+            "RemainingPercentage": 97,
+            "Price": 68.4
+          },
+          "2026-12-27": {
+            "InvolvedTasks": [
+              "62e33c46-d784-4c32-bc1c-82fc0844464e"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7642,
+            "RemainingPercentage": 95,
+            "Price": 68.4
+          },
+          "2026-12-28": {
+            "InvolvedTasks": [
+              "5d333018-e933-4c23-967c-c618ac604b68"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7507,
+            "RemainingPercentage": 93,
+            "Price": 68.4
+          },
+          "2026-12-29": {
+            "InvolvedTasks": [
+              "1fb6cb53-44a5-4fcc-9b33-c372b2a46037"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7489,
+            "RemainingPercentage": 93,
+            "Price": 68.4
+          },
+          "2026-12-30": {
+            "InvolvedTasks": [
+              "90cbafd2-12f4-4c2f-9f41-afad36303190"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7609,
+            "RemainingPercentage": 95,
+            "Price": 68.4
+          },
+          "2026-12-31": {
+            "InvolvedTasks": [
+              "c3aca699-4222-4ccf-880a-2c6eea828184"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7636,
+            "RemainingPercentage": 95,
+            "Price": 68.4
+          },
+          "2027-01-01": {
+            "InvolvedTasks": [
+              "8bee6277-699d-4bcf-9961-cabf443b8617"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7652,
+            "RemainingPercentage": 95,
+            "Price": 68.4
+          },
+          "2027-01-02": {
+            "InvolvedTasks": [
+              "f680c038-5782-44dd-84cc-6bc0c1e2fdc8"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7626,
+            "RemainingPercentage": 95,
+            "Price": 68.4
+          },
+          "2027-01-03": {
+            "InvolvedTasks": [
+              "2015e3e9-a452-4660-90c0-9702454257fc"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7787,
+            "RemainingPercentage": 97,
+            "Price": 68.4
+          },
+          "2027-01-04": {
+            "InvolvedTasks": [
+              "95808adf-22ff-4d53-9ae5-780ab059d60c"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7773,
+            "RemainingPercentage": 97,
+            "Price": 68.4
+          },
+          "2027-01-05": {
+            "InvolvedTasks": [
+              "c9017841-e9da-4c20-a407-efa56bc910f9"
+            ],
+            "Available": 1,
+            "SomeRemaining": null,
+            "Remaining": 7841,
+            "RemainingPercentage": 98,
+            "Price": 67.46
+          }
+        }
+      }
+    }
+  ]
+}

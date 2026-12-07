@@ -1,0 +1,50 @@
+# Turnkey Landscape iPad Dashboard for the Snow House
+# Import via Settings -> Dashboards -> Add Dashboard -> Edit -> Raw configuration editor.
+# Requires HANS custom integration (custom_components/hans), which auto-registers /hans/hans-cards.js.
+
+title: Sierra Nevada
+views:
+  - title: Snow House
+    path: snow-house
+    type: sections
+    max_columns: 2
+    icon: mdi:ski
+    sections:
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:hans-overview-card
+            title: Sierra Nevada
+          - type: custom:hans-road-card
+            title: Road & DGT Status
+          - type: custom:hans-lifts-card
+            title: Lifts & Pistes
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:hans-busyness-card
+            title: Skipass Busyness & Pricing
+            days: 14
+          - type: custom:hans-altitude-card
+            title: Mountain Conditions & Snowfall
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: picture-entity
+                entity: camera.sierra_nevada_webcams_borreguiles_2650_m
+                name: Borreguiles 2,650 m
+                show_state: false
+              - type: picture-entity
+                entity: camera.sierra_nevada_webcams_el_rio_ski_run
+                name: El Río Ski Run
+                show_state: false
+              - type: picture-entity
+                entity: camera.sierra_nevada_webcams_pradollano_2100_m
+                name: Pradollano 2,100 m
+                show_state: false
+              - type: picture-entity
+                entity: camera.sierra_nevada_webcams_laguna_lower_chairlift
+                name: Laguna
+                show_state: false

@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar HANS — Sierra Nevada",
+        "description": "Parte de nieve, ocupación y precios de forfait a 30 días, estado de la A-395 (DGT), previsión a 3 cotas y 22 webcams funcionan sin clave API. Opcionalmente activa el seguimiento bidireccional de ruta (Origen ↔ Pradollano) con Google Routes.",
+        "data": {
+          "route_enabled": "Activar seguimiento bidireccional de ruta (requiere clave de Google Routes)"
+        }
+      },
+      "route": {
+        "title": "Configurar seguimiento de ruta",
+        "description": "Controla el tiempo estimado de viaje y las incidencias DGT en ruta entre tu origen y Pradollano. Pon el intervalo a 0 para actualizar solo bajo demanda.",
+        "data": {
+          "origin_name": "Nombre del origen (p. ej. Casa, Granada, Málaga)",
+          "origin_lat": "Latitud de origen",
+          "origin_lon": "Longitud de origen",
+          "google_api_key": "Clave API de Google Routes",
+          "route_scan_interval": "Intervalo de actualización de ruta (segundos, 0 = manual)",
+          "route_threshold_m": "Distancia máxima a la ruta para incidencias DGT (metros)"
+        }
+      }
+    },
+    "error": {
+      "api_key_required": "Se requiere una clave API de Google Routes cuando el seguimiento de ruta está activo.",
+      "invalid_coordinates": "Introduce una latitud (-90..90) y longitud (-180..180) válidas."
+    },
+    "abort": {
+      "already_configured": "HANS — Sierra Nevada ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de HANS — Sierra Nevada",
+        "description": "Ajusta los intervalos de actualización y el seguimiento de ruta opcional.",
+        "data": {
+          "resort_scan_interval": "Intervalo parte de nieve (segundos)",
+          "skipass_scan_interval": "Intervalo precios y ocupación de forfait (segundos)",
+          "traffic_scan_interval": "Intervalo tráfico DGT (segundos)",
+          "forecast_scan_interval": "Intervalo previsión Open-Meteo (segundos)",
+          "route_enabled": "Activar seguimiento bidireccional de ruta",
+          "origin_name": "Nombre del origen",
+          "origin_lat": "Latitud de origen",
+          "origin_lon": "Longitud de origen",
+          "google_api_key": "Clave API de Google Routes",
+          "route_scan_interval": "Intervalo de ruta (segundos, 0 = manual)",
+          "route_threshold_m": "Umbral DGT en ruta (metros)"
+        }
+      }
+    },
+    "error": {
+      "api_key_required": "Se requiere una clave API de Google Routes cuando el seguimiento de ruta está activo.",
+      "invalid_coordinates": "Introduce una latitud (-90..90) y longitud (-180..180) válidas."
+    }
+  }
+}

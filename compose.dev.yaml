@@ -1,0 +1,13 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: hans-ha-dev
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Madrid
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./dev/ha-config:/config
+      - ./custom_components/hans:/config/custom_components/hans:ro
+      - ./dashboards:/config/dashboards:ro

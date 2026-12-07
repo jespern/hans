@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up HANS — Sierra Nevada",
+        "description": "Snow report, 30-day skipass busyness & pricing, DGT A-395 road status, 3-altitude snowfall forecasts, and 22 webcams work out of the box with no API key. Optionally enable bidirectional Route Watch (Origin ↔ Pradollano) using Google Routes.",
+        "data": {
+          "route_enabled": "Enable bidirectional Route Watch (requires Google Routes API key)"
+        }
+      },
+      "route": {
+        "title": "Configure Bidirectional Route Watch",
+        "description": "Monitor live traffic ETA and on-route DGT incidents between your origin and Pradollano. Set poll interval to 0 for manual-only refreshes via button or service.",
+        "data": {
+          "origin_name": "Origin label (e.g. Home, Granada, Málaga)",
+          "origin_lat": "Origin latitude",
+          "origin_lon": "Origin longitude",
+          "google_api_key": "Google Routes API key",
+          "route_scan_interval": "Route ETA refresh interval (seconds, 0 = manual only)",
+          "route_threshold_m": "On-route DGT matching threshold (metres)"
+        }
+      }
+    },
+    "error": {
+      "api_key_required": "A Google Routes API key is required when Route Watch is enabled.",
+      "invalid_coordinates": "Enter valid latitude (-90..90) and longitude (-180..180)."
+    },
+    "abort": {
+      "already_configured": "HANS — Sierra Nevada is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HANS — Sierra Nevada Options",
+        "description": "Tune polling intervals and optional Route Watch settings.",
+        "data": {
+          "resort_scan_interval": "Snow report poll interval (seconds)",
+          "skipass_scan_interval": "Skipass pricing & busyness poll interval (seconds)",
+          "traffic_scan_interval": "DGT traffic feed poll interval (seconds)",
+          "forecast_scan_interval": "Open-Meteo forecast poll interval (seconds)",
+          "route_enabled": "Enable bidirectional Route Watch",
+          "origin_name": "Origin label",
+          "origin_lat": "Origin latitude",
+          "origin_lon": "Origin longitude",
+          "google_api_key": "Google Routes API key",
+          "route_scan_interval": "Route ETA poll interval (seconds, 0 = manual only)",
+          "route_threshold_m": "On-route DGT matching threshold (metres)"
+        }
+      }
+    },
+    "error": {
+      "api_key_required": "A Google Routes API key is required when Route Watch is enabled.",
+      "invalid_coordinates": "Enter valid latitude (-90..90) and longitude (-180..180)."
+    }
+  }
+}

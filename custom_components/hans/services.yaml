@@ -1,0 +1,3 @@
+refresh_route:
+  name: Refresh route ETA
+  description: Refresh bidirectional Google Routes traffic ETA and re-project DGT road notices onto the updated polylines.
