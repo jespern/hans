@@ -4,7 +4,7 @@
  * Zero external runtime dependencies; adapts natively to HA light and dark themes.
  */
 
-const HANS_VERSION = "0.1.0";
+const HANS_VERSION = "0.1.2";
 
 const SHARED_STYLES = `
   :host {
@@ -963,6 +963,10 @@ class HansLiftsCard extends HTMLElement {
       )
       .join("");
 
+    const openCount = allLifts.filter((l) => l.is_open).length;
+    const planCount = allLifts.filter((l) => !l.is_open && l.status === "forecast").length;
+    const closedCount = allLifts.length - openCount - planCount;
+
     const liftChips = filtered.length
       ? filtered
           .map(
@@ -971,7 +975,8 @@ class HansLiftsCard extends HTMLElement {
               return `
                 <div class="lift-chip ${cls}" title="${esc(l.status || "")}">
                   <span class="dot"></span>
-                  <span>${esc(l.name)}</span>
+                  <span class="lift-name">${esc(l.name)}</span>
+                  ${cls === "plan" ? `<span class="plan-tag">plan</span>` : ""}
                 </div>
               `;
             }
@@ -1016,10 +1021,31 @@ class HansLiftsCard extends HTMLElement {
           border-radius: 8px;
           background: var(--hans-surface);
           font-size: 12px;
+        }
+        .lift-name {
+          flex: 1;
+          min-width: 0;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
+        .plan-tag {
+          font-size: 9px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: var(--hans-amber);
+          flex: none;
+        }
+        .lift-legend {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+          font-size: 11px;
+          color: var(--hans-muted);
+          margin-top: 3px;
+        }
+        .lift-legend span { display: inline-flex; align-items: center; gap: 5px; }
         .lift-chip.on { color: var(--hans-text); border: 1px solid color-mix(in srgb, var(--hans-green) 40%, transparent); }
         .lift-chip.on .dot { background: var(--hans-green); }
         .lift-chip.plan { color: var(--hans-text); border: 1px solid color-mix(in srgb, var(--hans-amber) 40%, transparent); }
@@ -1046,7 +1072,14 @@ class HansLiftsCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="hdr">
-          <div class="title">${esc(c.title)}</div>
+          <div>
+            <div class="title">${esc(c.title)}</div>
+            <div class="lift-legend">
+              <span><span class="dot" style="background:var(--hans-green)"></span>${openCount} Open</span>
+              ${planCount > 0 ? `<span><span class="dot" style="background:var(--hans-amber)"></span>${planCount} Planned</span>` : ""}
+              <span><span class="dot" style="background:var(--hans-slate)"></span>${closedCount} Closed</span>
+            </div>
+          </div>
           <div style="display:flex;gap:6px;">
             <button class="btn ${this._filter === "all" ? "active" : ""}" data-f="all">All</button>
             <button class="btn ${this._filter === "major" ? "active" : ""}" data-f="major">Main</button>
