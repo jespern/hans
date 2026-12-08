@@ -10,6 +10,7 @@ Features:
 
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime, timedelta
@@ -161,6 +162,34 @@ def _first_child_by_local(el: ET.Element, name: str) -> ET.Element | None:
     return None
 
 
+def _direct_child_text(el: ET.Element, name: str) -> str | None:
+    """Return text of a direct child element (never nested under <cause>)."""
+    for child in el:
+        if _local(child.tag) == name and child.text:
+            s = child.text.strip()
+            if s:
+                return s
+    return None
+
+
+def _detailed_cause(rec: ET.Element) -> str | None:
+    """Extract specific DATEX II detailed cause (rockfalls, snowfall, roadworks, etc.)."""
+    detailed = _first_child_by_local(rec, "detailedCauseType")
+    if detailed is None:
+        return None
+    for child in detailed:
+        if child.text and child.text.strip():
+            val = child.text.strip()
+            if val.lower() != "other":
+                return val
+        for sub in child:
+            if sub.text and sub.text.strip():
+                val = sub.text.strip()
+                if val.lower() != "other":
+                    return val
+    return None
+
+
 def _record_kind(rec: ET.Element) -> str | None:
     for k, v in rec.attrib.items():
         if k.endswith("type"):
@@ -276,11 +305,19 @@ def parse_dgt_xml(
             if road_re is not None and not road_re.search(road_full):
                 continue
 
-            mtype = _first_text(rec, "roadOrCarriagewayOrLaneManagementType")
-            wtype = _first_text(rec, "winterEquipmentManagementType")
-            stype = _first_text(rec, "speedManagementType")
+            # Always read management types from direct children of <situationRecord>,
+            # never from nested <cause>/<detailedCauseType> (which often says "other").
+            mtype = _direct_child_text(rec, "roadOrCarriagewayOrLaneManagementType")
+            wtype = _direct_child_text(rec, "winterEquipmentManagementType")
+            stype = _direct_child_text(rec, "speedManagementType")
             rkind = _record_kind(rec)
-            cause = _first_text(rec, "causeType")
+            detailed_cause = _detailed_cause(rec)
+            raw_cause = _first_text(rec, "causeType")
+            cause = detailed_cause or (
+                raw_cause
+                if raw_cause and raw_cause.lower() not in {"other", "roadOrcarriagewayorlanemanagement".lower()}
+                else None
+            )
             poor_env = _first_text(rec, "poorEnvironmentType")
             vtypes = tuple(dict.fromkeys(_all_texts(rec, "vehicleType")))
             compliance = _first_text(rec, "complianceOption")
@@ -353,15 +390,52 @@ def annotate_route(
     for orig in hits:
         best_dist: float | None = None
         best_pos: float | None = None
-        for end in (orig.from_end, orig.to_end):
-            if end.lat is None or end.lon is None:
+        on_route = False
+
+        f_ok = orig.from_end.lat is not None and orig.from_end.lon is not None
+        t_ok = orig.to_end.lat is not None and orig.to_end.lon is not None
+
+        samples: list[tuple[float, float]] = []  # [(lon, lat), ...]
+        seg_len_m = 0.0
+        if f_ok and t_ok:
+            assert orig.from_end.lon is not None and orig.from_end.lat is not None
+            assert orig.to_end.lon is not None and orig.to_end.lat is not None
+            fx, fy = proj.to_xy(orig.from_end.lon, orig.from_end.lat)
+            tx, ty = proj.to_xy(orig.to_end.lon, orig.to_end.lat)
+            seg_len_m = math.hypot(tx - fx, ty - fy)
+            if seg_len_m > 400.0:
+                # Sample 5 points along linear segments so a closed side road that merely
+                # meets the highway at one T-junction (only 1 endpoint within threshold)
+                # is classified as near-route rather than on-route.
+                for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    samples.append(
+                        (
+                            orig.from_end.lon + frac * (orig.to_end.lon - orig.from_end.lon),
+                            orig.from_end.lat + frac * (orig.to_end.lat - orig.from_end.lat),
+                        )
+                    )
+            else:
+                samples.append((orig.from_end.lon, orig.from_end.lat))
+                samples.append((orig.to_end.lon, orig.to_end.lat))
+        elif f_ok:
+            assert orig.from_end.lon is not None and orig.from_end.lat is not None
+            samples.append((orig.from_end.lon, orig.from_end.lat))
+        elif t_ok:
+            assert orig.to_end.lon is not None and orig.to_end.lat is not None
+            samples.append((orig.to_end.lon, orig.to_end.lat))
+
+        hits_on_route = 0
+        for lon, lat in samples:
+            if not proj.in_bbox(lon, lat):
                 continue
-            if not proj.in_bbox(end.lon, end.lat):
-                continue
-            dist, pos = proj.distance_and_position(end.lon, end.lat)
+            dist, pos = proj.distance_and_position(lon, lat)
             if best_dist is None or dist < best_dist:
                 best_dist = dist
                 best_pos = pos
+            if dist <= threshold_m:
+                hits_on_route += 1
+
+        on_route = hits_on_route >= 2 if seg_len_m > 400.0 else hits_on_route >= 1
 
         copy = DgtIncident(
             situation_id=orig.situation_id,
@@ -387,7 +461,7 @@ def annotate_route(
             since=orig.since,
             unrecognized=orig.unrecognized,
             dist_m=round(best_dist) if best_dist is not None else None,
-            on_route=best_dist is not None and best_dist <= threshold_m,
+            on_route=on_route,
             pos_m=round(best_pos) if best_pos is not None else None,
             route_len_m=round(total),
         )
@@ -483,10 +557,11 @@ def group_disruptions(
             off_dists = [h.dist_m for h in cl if h.dist_m is not None]
             vtypes = sorted({v for h in cl for v in h.vehicle_types})
             sinces = [h.since for h in cl if h.since]
-            cause = next(
+            cause_raw = next(
                 (h.poor_environment_type or h.cause for h in cl if h.poor_environment_type or h.cause),
                 None,
             )
+            cause = _humanize_enum(cause_raw) if cause_raw else None
 
             groups.append(
                 DisruptionGroup(
@@ -659,7 +734,7 @@ def assess_route(
     near = [
         h
         for h in annotated
-        if h.dist_m is not None and threshold_m < h.dist_m <= NEAR_M and h.road
+        if not h.on_route and h.dist_m is not None and h.dist_m <= NEAR_M and h.road
     ]
     diversion_nearby = any(
         h.management_type in DETOUR_TYPES and h.dist_m is not None and h.dist_m <= 1500

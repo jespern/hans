@@ -344,3 +344,81 @@ def test_datex2_camel_case_labels_humanized() -> None:
     by_road = {g.road: g for g in groups}
     assert by_road["GR-3201"].types == ["Restricted lane / carriageway use"]
     assert by_road["A-395"].types == ["Some future datex enum value"]
+
+
+def test_direct_child_management_type_not_shadowed_by_detailed_cause_and_rockfalls_extracted() -> None:
+    """Regression: A-4025 had <cause><detailedCauseType><roadOrCarriagewayOrLaneManagementType>other
+    above the real direct-child <roadOrCarriagewayOrLaneManagementType>roadClosed, and GR-3201 had
+    <environmentalObstructionType>rockfalls."""
+    xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <payload><publicationTime>2026-12-08T05:30:00+01:00</publicationTime>
+      <situation id="26247830">
+        <overallSeverity>highest</overallSeverity>
+        <situationRecord type="RoadOrCarriagewayOrLaneManagement" id="30708810">
+          <validity><validityStatus>active</validityStatus></validity>
+          <cause>
+            <causeType>roadOrCarriagewayOrLaneManagement</causeType>
+            <detailedCauseType>
+              <roadOrCarriagewayOrLaneManagementType>other</roadOrCarriagewayOrLaneManagementType>
+            </detailedCauseType>
+          </cause>
+          <locationReference>
+            <supplementaryPositionalDescription><roadInformation><roadName>A-4025</roadName></roadInformation></supplementaryPositionalDescription>
+            <tpegLinearLocation>
+              <to><pointCoordinates><latitude>37.11482</latitude><longitude>-3.42215</longitude></pointCoordinates>
+                <extendedTpegNonJunctionPoint><kilometerPoint>7.35</kilometerPoint><municipality>Monachil</municipality></extendedTpegNonJunctionPoint></to>
+              <from><pointCoordinates><latitude>37.13274</latitude><longitude>-3.43589</longitude></pointCoordinates>
+                <extendedTpegNonJunctionPoint><kilometerPoint>0.0</kilometerPoint><municipality>Guejar Sierra</municipality></extendedTpegNonJunctionPoint></from>
+            </tpegLinearLocation>
+          </locationReference>
+          <roadOrCarriagewayOrLaneManagementType>roadClosed</roadOrCarriagewayOrLaneManagementType>
+        </situationRecord>
+      </situation>
+      <situation id="16488371">
+        <situationRecord type="RoadOrCarriagewayOrLaneManagement" id="21113703">
+          <validity><validityStatus>active</validityStatus></validity>
+          <cause>
+            <causeType>environmentalObstruction</causeType>
+            <detailedCauseType>
+              <environmentalObstructionType>rockfalls</environmentalObstructionType>
+            </detailedCauseType>
+          </cause>
+          <locationReference>
+            <supplementaryPositionalDescription><roadInformation><roadName>GR-3201</roadName></roadInformation></supplementaryPositionalDescription>
+            <tpegLinearLocation>
+              <to><pointCoordinates><latitude>37.195904</latitude><longitude>-3.47217</longitude></pointCoordinates>
+                <extendedTpegNonJunctionPoint><kilometerPoint>6.2</kilometerPoint><municipality>Quentar</municipality></extendedTpegNonJunctionPoint></to>
+              <from><pointCoordinates><latitude>37.16341</latitude><longitude>-3.51712</longitude></pointCoordinates>
+                <extendedTpegNonJunctionPoint><kilometerPoint>0.0</kilometerPoint><municipality>Pinos Genil</municipality></extendedTpegNonJunctionPoint></from>
+            </tpegLinearLocation>
+          </locationReference>
+          <roadOrCarriagewayOrLaneManagementType>useOfSpecifiedLanesOrCarriagewaysAllowed</roadOrCarriagewayOrLaneManagementType>
+        </situationRecord>
+      </situation>
+    </payload>"""
+
+    ft, hits = parse_dgt_xml(xml)
+    by_road = {h.road_name: h for h in hits}
+    assert by_road["A-4025"].management_type == "roadClosed"
+    assert by_road["GR-3201"].cause == "rockfalls"
+
+    # Route running along A-395 past the A-4025 T-junction (37.11482, -3.42215)
+    a395_route = RoutePolyline(
+        origin_name="Pradollano",
+        dest_name="Malaga",
+        coords=[(-3.3973, 37.0977), (-3.42215, 37.11482), (-3.5000, 37.1550)],
+        duration_s=7200,
+        distance_m=180000,
+        generated_at="2026-12-08T05:00:00+00:00",
+    )
+    res = assess_route("Pradollano -> Malaga", a395_route, ft, [by_road["A-4025"]])
+    # Side road touching at 1 junction must NOT mark the highway as closed!
+    assert res.status == "open"
+    assert res.is_closed is False
+    assert len(res.disruptions) == 0
+    assert len(res.near_route) == 1
+    assert res.near_route[0].road == "A-4025"
+    assert res.near_route[0].kind == "closed"
+
+    gr_groups = group_disruptions([by_road["GR-3201"]])
+    assert gr_groups[0].cause == "Rockfalls"

@@ -4,7 +4,7 @@
  * Zero external runtime dependencies; adapts natively to HA light and dark themes.
  */
 
-const HANS_VERSION = "0.2.1";
+const HANS_VERSION = "0.2.2";
 
 const SHARED_STYLES = `
   :host {
@@ -1181,20 +1181,28 @@ class HansRoadCard extends HTMLElement {
     const pos = g.km_in != null ? `${g.km_in} km in${g.min_in != null ? ` (~${g.min_in}m)` : ""}` : "";
     const where = g.where || "";
     const meta = [pos, where].filter(Boolean).join(" · ");
+    const types = (g.types || []).join("; ");
+    const causeBit =
+      g.cause && !types.toLowerCase().includes(g.cause.toLowerCase())
+        ? `${g.cause} — `
+        : "";
     return `
       <div class="disr ${compact ? "compact" : ""}">
         <div class="disr-top">
           <span class="pill ${esc(g.kind)}">${esc(g.kind)}</span>
           <strong>${esc(g.road)} ${esc(pk)}</strong>
         </div>
-        <div class="sub">${esc((g.types || []).join("; "))}${meta ? ` — ${esc(meta)}` : ""}</div>
+        <div class="sub">${esc(causeBit)}${esc(types)}${meta ? ` · ${esc(meta)}` : ""}</div>
       </div>
     `;
   }
 
   _renderDirection(etaObj, stObj, fallbackLabel) {
-    if (!etaObj && !stObj) return "";
-    const attrs = stObj?.attributes || etaObj?.attributes || {};
+    // Skip directions whose entities do not exist or were disabled (unavailable)
+    const etaAlive = etaObj && etaObj.state !== "unavailable" && etaObj.state !== "unknown";
+    const stAlive = stObj && stObj.state !== "unavailable" && stObj.state !== "unknown";
+    if (!etaAlive && !stAlive) return "";
+    const attrs = (stAlive ? stObj.attributes : null) || (etaAlive ? etaObj.attributes : null) || {};
     const st = strVal(stObj) || "unknown";
     const mins = numVal(etaObj) ?? attrs.eta_min;
     const delay = attrs.traffic_delay_min;
