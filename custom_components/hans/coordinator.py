@@ -39,6 +39,9 @@ from .api.models import (
 from .api.resort import ResortApiError, ResortClient
 from .api.skipass import MADRID_TZ, SkipassApiError, SkipassClient, detect_price_changes
 from .const import (
+    CONF_DEST_LAT,
+    CONF_DEST_LON,
+    CONF_DEST_NAME,
     CONF_FORECAST_SCAN_INTERVAL,
     CONF_GOOGLE_API_KEY,
     CONF_ORIGIN_LAT,
@@ -50,6 +53,7 @@ from .const import (
     CONF_ROUTE_THRESHOLD_M,
     CONF_SKIPASS_SCAN_INTERVAL,
     CONF_TRAFFIC_SCAN_INTERVAL,
+    DEFAULT_DEST_NAME,
     DEFAULT_FORECAST_SCAN_INTERVAL,
     DEFAULT_ORIGIN_NAME,
     DEFAULT_RESORT_SCAN_INTERVAL,
@@ -274,18 +278,23 @@ class RouteCoordinator(DataUpdateCoordinator[RoutePair | None]):
             float(_opt(self._entry, CONF_ORIGIN_LAT, 0.0)),
             float(_opt(self._entry, CONF_ORIGIN_LON, 0.0)),
         )
+        dest_name = str(_opt(self._entry, CONF_DEST_NAME, DEFAULT_DEST_NAME))
+        dest = (
+            float(_opt(self._entry, CONF_DEST_LAT, PRADOLLANO_COORDS[0])),
+            float(_opt(self._entry, CONF_DEST_LON, PRADOLLANO_COORDS[1])),
+        )
         client = GoogleRoutesClient(async_get_clientsession(self.hass), api_key=api_key)
         try:
             to_resort = await client.fetch_route(
                 origin=origin,
-                dest=PRADOLLANO_COORDS,
+                dest=dest,
                 origin_name=origin_name,
-                dest_name="Pradollano",
+                dest_name=dest_name,
             )
             from_resort = await client.fetch_route(
-                origin=PRADOLLANO_COORDS,
+                origin=dest,
                 dest=origin,
-                origin_name="Pradollano",
+                origin_name=dest_name,
                 dest_name=origin_name,
             )
         except GoogleRoutesApiError as err:

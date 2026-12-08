@@ -290,7 +290,10 @@ async def test_dgt_and_google_routes_clients() -> None:
                     {
                         "polyline": {"encodedPolyline": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"},
                         "duration": "7200s",
+                        "staticDuration": "6600s",
                         "distanceMeters": 192400,
+                        "description": "A-92 and A-44",
+                        "warnings": ["This route has tolls."],
                     }
                 ]
             },
@@ -309,6 +312,13 @@ async def test_dgt_and_google_routes_clients() -> None:
         dest_name="Pradollano",
     )
     assert poly.duration_s == 7200
+    assert poly.static_duration_s == 6600
     assert poly.distance_m == 192400
+    assert poly.description == "A-92 and A-44"
+    assert poly.warnings == ("This route has tolls.",)
     assert len(poly.coords) == 3
     assert re.match(r"\d{4}-\d{2}-\d{2}T", poly.generated_at)
+
+    # Roundtrip serialization preserves new fields
+    restored = RoutePolyline.from_dict(poly.to_dict())
+    assert restored == poly

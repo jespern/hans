@@ -343,13 +343,17 @@ class RoadAssessment:
     upper_pass_closed: bool = False
     upper_pass_disruptions: list[DisruptionGroup] = field(default_factory=list)
     eta_min: int | None = None
+    static_eta_min: int | None = None
+    traffic_delay_min: int | None = None
     distance_km: float | None = None
+    route_description: str | None = None
+    route_warnings: list[str] = field(default_factory=list)
     route_generated_at: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class RoutePolyline:
-    """Cached Google Routes v2 polyline + ETA for one direction."""
+    """Cached Google Routes v2 polyline + traffic-aware ETA for one direction."""
 
     origin_name: str
     dest_name: str
@@ -357,6 +361,9 @@ class RoutePolyline:
     duration_s: int | None
     distance_m: int | None
     generated_at: str
+    static_duration_s: int | None = None
+    description: str | None = None
+    warnings: tuple[str, ...] = ()
     source: str = "google-routes-v2-traffic-aware"
 
     def to_dict(self) -> dict[str, Any]:
@@ -366,7 +373,10 @@ class RoutePolyline:
             "dest_name": self.dest_name,
             "coords": [[lon, lat] for lon, lat in self.coords],
             "duration_s": self.duration_s,
+            "static_duration_s": self.static_duration_s,
             "distance_m": self.distance_m,
+            "description": self.description,
+            "warnings": list(self.warnings),
             "generated_at": self.generated_at,
             "source": self.source,
         }
@@ -374,12 +384,20 @@ class RoutePolyline:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> RoutePolyline:
         """Deserialize from HA storage."""
+        raw_warnings = data.get("warnings") or []
         return cls(
             origin_name=str(data.get("origin_name", "")),
             dest_name=str(data.get("dest_name", "")),
             coords=[(float(c[0]), float(c[1])) for c in data.get("coords", [])],
             duration_s=int(data["duration_s"]) if data.get("duration_s") is not None else None,
+            static_duration_s=(
+                int(data["static_duration_s"])
+                if data.get("static_duration_s") is not None
+                else None
+            ),
             distance_m=int(data["distance_m"]) if data.get("distance_m") is not None else None,
+            description=str(data["description"]) if data.get("description") else None,
+            warnings=tuple(str(w) for w in raw_warnings if w),
             generated_at=str(data.get("generated_at", "")),
             source=str(data.get("source", "unknown")),
         )

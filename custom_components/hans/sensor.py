@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -475,9 +477,17 @@ SKIPASS_SENSORS: tuple[HansSensorDescription[SkipassSnapshot], ...] = (
 # ---------------------------------------------------------------------------
 
 
+_MADRID_TZ = ZoneInfo("Europe/Madrid")
+
+
 def _road_attrs(assessment: RoadAssessment | None) -> dict[str, Any]:
     if assessment is None:
         return {}
+    est_arrival: str | None = None
+    if assessment.eta_min is not None:
+        est_arrival = (
+            datetime.now(_MADRID_TZ) + timedelta(minutes=assessment.eta_min)
+        ).strftime("%H:%M")
     return {
         "name": assessment.name,
         "is_closed": assessment.is_closed,
@@ -491,7 +501,12 @@ def _road_attrs(assessment: RoadAssessment | None) -> dict[str, Any]:
         "upper_pass_closed": assessment.upper_pass_closed,
         "upper_pass_disruptions": [g.to_dict() for g in assessment.upper_pass_disruptions],
         "eta_min": assessment.eta_min,
+        "static_eta_min": assessment.static_eta_min,
+        "traffic_delay_min": assessment.traffic_delay_min,
+        "estimated_arrival": est_arrival,
         "distance_km": assessment.distance_km,
+        "route_description": assessment.route_description,
+        "route_warnings": assessment.route_warnings,
         "route_generated_at": assessment.route_generated_at,
         "disruptions": [g.to_dict() for g in assessment.disruptions],
         "near_route": [g.to_dict() for g in assessment.near_route],
@@ -540,6 +555,15 @@ TRAFFIC_ROUTE_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
         attrs_fn=lambda d: _road_attrs(d.route_to_resort),
     ),
     HansSensorDescription(
+        key="route_to_resort_traffic_delay",
+        name="Drive to Pradollano Traffic Delay",
+        icon="mdi:traffic-cone",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.route_to_resort.traffic_delay_min if d.route_to_resort else None,
+    ),
+    HansSensorDescription(
         key="route_from_resort_eta",
         name="Drive from Pradollano ETA",
         icon="mdi:car-clock",
@@ -555,6 +579,15 @@ TRAFFIC_ROUTE_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
         icon="mdi:road",
         value_fn=lambda d: d.route_from_resort.status if d.route_from_resort else None,
         attrs_fn=lambda d: _road_attrs(d.route_from_resort),
+    ),
+    HansSensorDescription(
+        key="route_from_resort_traffic_delay",
+        name="Drive from Pradollano Traffic Delay",
+        icon="mdi:traffic-cone",
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.route_from_resort.traffic_delay_min if d.route_from_resort else None,
     ),
 )
 

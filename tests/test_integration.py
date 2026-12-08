@@ -222,8 +222,15 @@ async def test_bidirectional_route_watch_and_refresh_service(
 
         to_eta = hass.states.get("sensor.sierra_nevada_road_traffic_drive_to_pradollano_eta")
         from_eta = hass.states.get("sensor.sierra_nevada_road_traffic_drive_from_pradollano_eta")
+        to_delay = hass.states.get("sensor.sierra_nevada_road_traffic_drive_to_pradollano_traffic_delay")
+        from_delay = hass.states.get("sensor.sierra_nevada_road_traffic_drive_from_pradollano_traffic_delay")
         assert to_eta is not None and int(to_eta.state) == 140
         assert from_eta is not None and int(from_eta.state) == 135
+        assert to_delay is not None and int(to_delay.state) == 15
+        assert from_delay is not None and int(from_delay.state) == 0
+        assert to_eta.attributes["route_description"] == "A-92 and A-44"
+        assert to_eta.attributes["route_warnings"] == ["This route has tolls."]
+        assert to_eta.attributes["estimated_arrival"] is not None
 
         # Service call triggers refresh cleanly
         await hass.services.async_call(DOMAIN, SERVICE_REFRESH_ROUTE, blocking=True)

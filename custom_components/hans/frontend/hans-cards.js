@@ -4,7 +4,7 @@
  * Zero external runtime dependencies; adapts natively to HA light and dark themes.
  */
 
-const HANS_VERSION = "0.1.2";
+const HANS_VERSION = "0.2.0";
 
 const SHARED_STYLES = `
   :host {
@@ -138,6 +138,26 @@ function fmtDuration(minutes) {
   const h = Math.floor(m / 60);
   const rem = m % 60;
   return rem ? `${h}h ${rem}m` : `${h}h`;
+}
+
+function fmtArrivalTime(minutes) {
+  if (minutes == null || !Number.isFinite(minutes)) return null;
+  const dt = new Date(Date.now() + Math.round(minutes) * 60_000);
+  const hh = String(dt.getHours()).padStart(2, "0");
+  const mm = String(dt.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function fmtRelativeAge(isoStr) {
+  if (!isoStr) return "";
+  const ts = Date.parse(isoStr);
+  if (Number.isNaN(ts)) return "";
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return m ? `${h}h ${m}m ago` : `${h}h ago`;
 }
 
 function fmtTemp(v) {
@@ -1110,11 +1130,28 @@ class HansRoadCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._config = {};
+    this._clockTimer = null;
+  }
+
+  connectedCallback() {
+    if (!this._clockTimer) {
+      this._clockTimer = window.setInterval(() => {
+        if (this._hass) this._render();
+      }, 30_000);
+    }
+  }
+
+  disconnectedCallback() {
+    if (this._clockTimer) {
+      window.clearInterval(this._clockTimer);
+      this._clockTimer = null;
+    }
   }
 
   setConfig(config) {
     this._config = {
       title: "Road & DGT Status",
+      order: "to_first", // "to_first" or "from_first"
       a395_entity: "sensor.sierra_nevada_road_traffic_a_395_access_status",
       to_eta_entity: "sensor.sierra_nevada_road_traffic_drive_to_pradollano_eta",
       to_status_entity: "sensor.sierra_nevada_road_traffic_drive_to_pradollano_status",
@@ -1130,10 +1167,10 @@ class HansRoadCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 3;
+    return 4;
   }
 
-  _fmtDisruption(g) {
+  _fmtDisruption(g, compact = false) {
     const pk =
       g.pk_min != null && g.pk_max != null && g.pk_min !== g.pk_max
         ? `PK ${g.pk_min}–${g.pk_max}`
@@ -1144,12 +1181,83 @@ class HansRoadCard extends HTMLElement {
     const where = g.where || "";
     const meta = [pos, where].filter(Boolean).join(" · ");
     return `
-      <div class="disr">
+      <div class="disr ${compact ? "compact" : ""}">
         <div class="disr-top">
           <span class="pill ${esc(g.kind)}">${esc(g.kind)}</span>
           <strong>${esc(g.road)} ${esc(pk)}</strong>
         </div>
         <div class="sub">${esc((g.types || []).join("; "))}${meta ? ` — ${esc(meta)}` : ""}</div>
+      </div>
+    `;
+  }
+
+  _renderDirection(etaObj, stObj, fallbackLabel) {
+    if (!etaObj && !stObj) return "";
+    const attrs = stObj?.attributes || etaObj?.attributes || {};
+    const st = strVal(stObj) || "unknown";
+    const mins = numVal(etaObj) ?? attrs.eta_min;
+    const delay = attrs.traffic_delay_min;
+    const arriveAt = fmtArrivalTime(mins);
+    const km = attrs.distance_km;
+    const desc = attrs.route_description;
+    const age = fmtRelativeAge(attrs.route_generated_at);
+    const label = attrs.name || fallbackLabel;
+    const warnings = attrs.route_warnings || [];
+    const disrs = attrs.disruptions || [];
+    const near = attrs.near_route || [];
+
+    let delayPill = "";
+    if (delay != null) {
+      if (delay >= 25) {
+        delayPill = `<span class="delay-pill bad">+${delay}m traffic</span>`;
+      } else if (delay >= 5) {
+        delayPill = `<span class="delay-pill warn">+${delay}m traffic</span>`;
+      } else {
+        delayPill = `<span class="delay-pill ok">Clear traffic</span>`;
+      }
+    }
+
+    const subBits = [
+      desc ? `via ${desc}` : null,
+      km != null ? `${km} km` : null,
+      age ? `ETA ${age}` : null,
+    ].filter(Boolean);
+
+    return `
+      <div class="route-box">
+        <div class="route-top">
+          <span class="route-title">${esc(label)}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            ${attrs.verify ? `<span class="pill yellow">verify</span>` : ""}
+            <span class="pill ${esc(st)}"><span class="dot"></span>${esc(st)}</span>
+          </div>
+        </div>
+
+        <div class="route-hero">
+          <span class="route-eta">${fmtDuration(mins)}</span>
+          ${arriveAt ? `<span class="arrive-pill">Arrive <strong>${esc(arriveAt)}</strong></span>` : ""}
+          ${delayPill}
+        </div>
+
+        ${subBits.length ? `<div class="sub route-meta">${esc(subBits.join(" · "))}</div>` : ""}
+
+        ${
+          warnings.length
+            ? `<div class="warn-list">${warnings.map((w) => `<div class="warn-item">⚠ ${esc(w)}</div>`).join("")}</div>`
+            : ""
+        }
+
+        ${
+          disrs.length
+            ? `<div class="disr-list">${disrs.map((g) => this._fmtDisruption(g)).join("")}</div>`
+            : `<div class="sub route-clear">No DGT disruptions on route.</div>`
+        }
+
+        ${
+          near.length
+            ? `<div class="near-wrap"><div class="sub near-lbl">Near route (≤2 km):</div>${near.slice(0, 3).map((g) => this._fmtDisruption(g, true)).join("")}</div>`
+            : ""
+        }
       </div>
     `;
   }
@@ -1167,39 +1275,71 @@ class HansRoadCard extends HTMLElement {
     const fromEta = getState(h, c.from_eta_entity);
     const fromSt = getState(h, c.from_status_entity);
 
-    const hasRoutes = Boolean(toEta || fromEta);
-    const disrList = [
-      ...(aAttrs.disruptions || []),
-      ...((toSt?.attributes?.disruptions || []).filter((g) => !/A-?395/i.test(g.road))),
-    ];
+    const hasRoutes = Boolean(toEta || fromEta || toSt || fromSt);
+    const a395Disrs = aAttrs.disruptions || [];
 
-    const routeCard = (etaObj, stObj, fallbackLabel) => {
-      if (!etaObj && !stObj) return "";
-      const st = strVal(stObj) || "unknown";
-      const mins = numVal(etaObj);
-      const km = stObj?.attributes?.distance_km ?? etaObj?.attributes?.distance_km;
-      const label = stObj?.attributes?.name || etaObj?.attributes?.name || fallbackLabel;
-      return `
-        <div class="route-box">
-          <div class="route-top">
-            <span class="sub">${esc(label)}</span>
-            <span class="pill ${esc(st)}"><span class="dot"></span>${esc(st)}</span>
-          </div>
-          <div class="route-eta">${fmtDuration(mins)}${km != null ? ` <span class="sub">· ${km} km</span>` : ""}</div>
-        </div>
-      `;
-    };
+    const toHtml = this._renderDirection(toEta, toSt, "To Resort");
+    const fromHtml = this._renderDirection(fromEta, fromSt, "From Resort");
+    const orderedRoutes = c.order === "from_first" ? fromHtml + toHtml : toHtml + fromHtml;
 
     this.shadowRoot.innerHTML = `
       <style>
         ${SHARED_STYLES}
-        .routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
-        .route-box { background: var(--hans-surface); border-radius: 10px; padding: 10px 12px; }
-        .route-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
-        .route-eta { font-size: 20px; font-weight: 700; }
-        .disr-list { display: flex; flex-direction: column; gap: 8px; }
-        .disr { background: var(--hans-surface); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; }
-        .disr-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+        .route-box {
+          background: var(--hans-surface);
+          border: 1px solid var(--hans-border);
+          border-radius: 12px;
+          padding: 12px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .route-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .route-title { font-size: 13px; font-weight: 600; color: var(--hans-text); }
+        .route-hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .route-eta { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+        .arrive-pill {
+          font-size: 13px;
+          color: var(--hans-text);
+          background: var(--hans-surface-strong);
+          padding: 3px 9px;
+          border-radius: 999px;
+        }
+        .delay-pill {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 999px;
+        }
+        .delay-pill.ok { color: var(--hans-green); background: color-mix(in srgb, var(--hans-green) 14%, transparent); }
+        .delay-pill.warn { color: var(--hans-amber); background: color-mix(in srgb, var(--hans-amber) 14%, transparent); }
+        .delay-pill.bad { color: var(--hans-red); background: color-mix(in srgb, var(--hans-red) 14%, transparent); }
+        .route-meta { margin-top: -2px; }
+        .route-clear { opacity: 0.8; }
+        .warn-list { display: flex; flex-direction: column; gap: 4px; }
+        .warn-item {
+          font-size: 11px;
+          color: var(--hans-amber);
+          background: color-mix(in srgb, var(--hans-amber) 10%, transparent);
+          border: 1px solid color-mix(in srgb, var(--hans-amber) 25%, transparent);
+          border-radius: 8px;
+          padding: 5px 8px;
+        }
+        .disr-list { display: flex; flex-direction: column; gap: 6px; }
+        .disr {
+          background: color-mix(in srgb, var(--hans-bg) 55%, var(--hans-surface));
+          border: 1px solid var(--hans-border);
+          border-radius: 9px;
+          padding: 7px 10px;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .disr.compact { padding: 5px 8px; opacity: 0.85; }
+        .disr-top { display: flex; align-items: center; gap: 7px; font-size: 12px; flex-wrap: wrap; }
+        .near-wrap { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid var(--hans-border); }
+        .near-lbl { font-size: 11px; font-weight: 600; }
         .upper-note { margin-top: 10px; font-size: 12px; color: var(--hans-muted); }
       </style>
       <ha-card>
@@ -1215,19 +1355,14 @@ class HansRoadCard extends HTMLElement {
           </div>
         </div>
 
-        ${
-          hasRoutes
-            ? `<div class="routes">
-                ${routeCard(toEta, toSt, "To Pradollano")}
-                ${routeCard(fromEta, fromSt, "From Pradollano")}
-              </div>`
-            : ""
-        }
+        ${hasRoutes ? `<div class="routes">${orderedRoutes}</div>` : ""}
 
         ${
-          disrList.length
-            ? `<div class="disr-list">${disrList.map((g) => this._fmtDisruption(g)).join("")}</div>`
-            : `<div class="sub">No active DGT disruptions on resort access.</div>`
+          !hasRoutes && a395Disrs.length
+            ? `<div class="disr-list">${a395Disrs.map((g) => this._fmtDisruption(g)).join("")}</div>`
+            : !hasRoutes
+              ? `<div class="sub">No active DGT disruptions on resort access.</div>`
+              : ""
         }
 
         ${

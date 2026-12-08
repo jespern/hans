@@ -24,6 +24,9 @@ CONF_ROUTE_ENABLED: Final = "route_enabled"
 CONF_ORIGIN_NAME: Final = "origin_name"
 CONF_ORIGIN_LAT: Final = "origin_lat"
 CONF_ORIGIN_LON: Final = "origin_lon"
+CONF_DEST_NAME: Final = "dest_name"
+CONF_DEST_LAT: Final = "dest_lat"
+CONF_DEST_LON: Final = "dest_lon"
 CONF_GOOGLE_API_KEY: Final = "google_api_key"
 CONF_ROUTE_THRESHOLD_M: Final = "route_threshold_m"
 
@@ -35,6 +38,7 @@ DEFAULT_FORECAST_SCAN_INTERVAL: Final = 1800  # 30 min
 DEFAULT_ROUTE_SCAN_INTERVAL: Final = 1800  # 30 min (0 = manual only)
 DEFAULT_ROUTE_THRESHOLD_M: Final = 250
 DEFAULT_ORIGIN_NAME: Final = "Home"
+DEFAULT_DEST_NAME: Final = "Pradollano"
 
 # Coordinates (lat, lon)
 PRADOLLANO_COORDS: Final[tuple[float, float]] = (37.0977, -3.3973)

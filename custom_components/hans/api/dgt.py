@@ -508,8 +508,11 @@ def derive_assessment(
     upper_pass_hits: list[DgtIncident] | None = None,
     all_nearby_detour: bool = False,
     duration_s: int | None = None,
+    static_duration_s: int | None = None,
     distance_m: int | None = None,
     total_m: float = 0.0,
+    route_description: str | None = None,
+    route_warnings: tuple[str, ...] = (),
     route_generated_at: str | None = None,
 ) -> RoadAssessment:
     """Derive a single driving verdict from active DGT incidents."""
@@ -550,6 +553,10 @@ def derive_assessment(
     else:
         summary = f"No active notices on {name}"
 
+    traffic_delay_min: int | None = None
+    if duration_s is not None and static_duration_s is not None:
+        traffic_delay_min = max(0, round((duration_s - static_duration_s) / 60))
+
     return RoadAssessment(
         name=name,
         status=status,
@@ -566,7 +573,11 @@ def derive_assessment(
         upper_pass_closed=upper_closed,
         upper_pass_disruptions=upper_groups,
         eta_min=round(duration_s / 60) if duration_s is not None else None,
+        static_eta_min=round(static_duration_s / 60) if static_duration_s is not None else None,
+        traffic_delay_min=traffic_delay_min,
         distance_km=round(distance_m / 1000, 1) if distance_m is not None else None,
+        route_description=route_description,
+        route_warnings=list(route_warnings),
         route_generated_at=route_generated_at,
     )
 
@@ -620,8 +631,11 @@ def assess_route(
         near_hits=near,
         all_nearby_detour=diversion_nearby,
         duration_s=route.duration_s,
+        static_duration_s=route.static_duration_s,
         distance_m=route.distance_m,
         total_m=total_m,
+        route_description=route.description,
+        route_warnings=route.warnings,
         route_generated_at=route.generated_at,
     )
 
@@ -698,7 +712,11 @@ class GoogleRoutesClient:
             "User-Agent": USER_AGENT,
             "Content-Type": "application/json",
             "X-Goog-Api-Key": self._api_key,
-            "X-Goog-FieldMask": "routes.polyline.encodedPolyline,routes.duration,routes.distanceMeters",
+            "X-Goog-FieldMask": (
+                "routes.polyline.encodedPolyline,routes.duration,"
+                "routes.staticDuration,routes.distanceMeters,"
+                "routes.description,routes.warnings"
+            ),
         }
         try:
             async with self._session.post(
@@ -729,13 +747,24 @@ class GoogleRoutesClient:
 
         dur_raw = str(route.get("duration", ""))
         dur_s = int(dur_raw.rstrip("s")) if dur_raw.endswith("s") and dur_raw[:-1].isdigit() else None
+        static_raw = str(route.get("staticDuration", ""))
+        static_s = (
+            int(static_raw.rstrip("s"))
+            if static_raw.endswith("s") and static_raw[:-1].isdigit()
+            else None
+        )
         dist_m = int(route["distanceMeters"]) if route.get("distanceMeters") is not None else None
+        desc = str(route["description"]).strip() if route.get("description") else None
+        warnings = tuple(str(w).strip() for w in (route.get("warnings") or []) if str(w).strip())
 
         return RoutePolyline(
             origin_name=origin_name,
             dest_name=dest_name,
             coords=decode_polyline(encoded),
             duration_s=dur_s,
+            static_duration_s=static_s,
             distance_m=dist_m,
+            description=desc,
+            warnings=warnings,
             generated_at=datetime.now(UTC).isoformat(),
         )

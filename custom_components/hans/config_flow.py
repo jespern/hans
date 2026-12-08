@@ -14,6 +14,9 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 
 from .const import (
+    CONF_DEST_LAT,
+    CONF_DEST_LON,
+    CONF_DEST_NAME,
     CONF_FORECAST_SCAN_INTERVAL,
     CONF_GOOGLE_API_KEY,
     CONF_ORIGIN_LAT,
@@ -25,6 +28,7 @@ from .const import (
     CONF_ROUTE_THRESHOLD_M,
     CONF_SKIPASS_SCAN_INTERVAL,
     CONF_TRAFFIC_SCAN_INTERVAL,
+    DEFAULT_DEST_NAME,
     DEFAULT_FORECAST_SCAN_INTERVAL,
     DEFAULT_ORIGIN_NAME,
     DEFAULT_RESORT_SCAN_INTERVAL,
@@ -34,6 +38,7 @@ from .const import (
     DEFAULT_TRAFFIC_SCAN_INTERVAL,
     DOMAIN,
     NAME,
+    PRADOLLANO_COORDS,
 )
 
 
@@ -48,6 +53,12 @@ def _validate_route_fields(data: dict[str, Any]) -> dict[str, str]:
             errors[CONF_ORIGIN_LAT] = "invalid_coordinates"
         if lon is None or not (-180.0 <= float(lon) <= 180.0):
             errors[CONF_ORIGIN_LON] = "invalid_coordinates"
+        dlat = data.get(CONF_DEST_LAT, PRADOLLANO_COORDS[0])
+        dlon = data.get(CONF_DEST_LON, PRADOLLANO_COORDS[1])
+        if dlat is None or not (-90.0 <= float(dlat) <= 90.0):
+            errors[CONF_DEST_LAT] = "invalid_coordinates"
+        if dlon is None or not (-180.0 <= float(dlon) <= 180.0):
+            errors[CONF_DEST_LON] = "invalid_coordinates"
     return errors
 
 
@@ -97,6 +108,9 @@ class HansConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_ORIGIN_NAME, default=DEFAULT_ORIGIN_NAME): str,
                 vol.Required(CONF_ORIGIN_LAT, default=default_lat): vol.Coerce(float),
                 vol.Required(CONF_ORIGIN_LON, default=default_lon): vol.Coerce(float),
+                vol.Optional(CONF_DEST_NAME, default=DEFAULT_DEST_NAME): str,
+                vol.Optional(CONF_DEST_LAT, default=PRADOLLANO_COORDS[0]): vol.Coerce(float),
+                vol.Optional(CONF_DEST_LON, default=PRADOLLANO_COORDS[1]): vol.Coerce(float),
                 vol.Required(CONF_GOOGLE_API_KEY, default=""): str,
                 vol.Optional(
                     CONF_ROUTE_SCAN_INTERVAL, default=DEFAULT_ROUTE_SCAN_INTERVAL
@@ -161,6 +175,18 @@ class HansOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_ORIGIN_LON,
                     default=cur.get(CONF_ORIGIN_LON, self.hass.config.longitude),
+                ): vol.Coerce(float),
+                vol.Optional(
+                    CONF_DEST_NAME,
+                    default=cur.get(CONF_DEST_NAME, DEFAULT_DEST_NAME),
+                ): str,
+                vol.Optional(
+                    CONF_DEST_LAT,
+                    default=cur.get(CONF_DEST_LAT, PRADOLLANO_COORDS[0]),
+                ): vol.Coerce(float),
+                vol.Optional(
+                    CONF_DEST_LON,
+                    default=cur.get(CONF_DEST_LON, PRADOLLANO_COORDS[1]),
                 ): vol.Coerce(float),
                 vol.Optional(
                     CONF_GOOGLE_API_KEY,
