@@ -405,10 +405,10 @@ class RoutePolyline:
 
 @dataclass(frozen=True, slots=True)
 class RoutePair:
-    """Bidirectional cached polylines (Origin <-> Pradollano)."""
+    """Cached route polylines for one or both directions (Origin <-> Destination)."""
 
-    to_resort: RoutePolyline
-    from_resort: RoutePolyline
+    to_resort: RoutePolyline | None = None
+    from_resort: RoutePolyline | None = None
 
 
 @dataclass(frozen=True, slots=True)

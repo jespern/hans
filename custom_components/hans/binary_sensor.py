@@ -190,8 +190,9 @@ async def async_setup_entry(
 
     for desc in TRAFFIC_BINARY_SENSORS:
         entities.append(HansTrafficBinarySensor(rt.traffic, entry.entry_id, desc))
-    if rt.route.is_enabled:
-        for desc in ROUTE_BINARY_SENSORS:
-            entities.append(HansTrafficBinarySensor(rt.traffic, entry.entry_id, desc))
+    if rt.route.tracks_to:
+        entities.append(HansTrafficBinarySensor(rt.traffic, entry.entry_id, ROUTE_BINARY_SENSORS[0]))
+    if rt.route.tracks_from:
+        entities.append(HansTrafficBinarySensor(rt.traffic, entry.entry_id, ROUTE_BINARY_SENSORS[1]))
 
     async_add_entities(entities)

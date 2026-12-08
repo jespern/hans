@@ -49,6 +49,11 @@ RESTRICTION_TYPES: frozenset[str] = frozenset(
         "singleAlternateLineTraffic",
         "roadOrCarriagewayOrLaneManagement",
         "doNotUseSpecifiedLanesOrCarriageways",
+        "useOfSpecifiedLanesOrCarriagewaysAllowed",
+        "intermittentShortTermClosures",
+        "newRoadworksLayout",
+        "weightRestrictionInOperation",
+        "other",
     }
 )
 KNOWN_MANAGEMENT_TYPES: frozenset[str] = CLOSURE_TYPES | DETOUR_TYPES | RESTRICTION_TYPES
@@ -82,11 +87,40 @@ TYPE_LABELS: dict[str, str] = {
     "roadworks": "Roadworks",
     "singleAlternateLineTraffic": "Single alternate-line traffic",
     "doNotUseSpecifiedLanesOrCarriageways": "Restricted carriageway",
+    "useOfSpecifiedLanesOrCarriagewaysAllowed": "Restricted lane / carriageway use",
+    "intermittentShortTermClosures": "Intermittent short-term closures",
+    "newRoadworksLayout": "Changed roadworks layout",
+    "weightRestrictionInOperation": "Weight restriction",
+    "other": "Traffic restriction",
     "useSnowChainsOrTyres": "Snow chains or winter tyres required",
     "useSnowChains": "Snow chains required",
     "useWinterTyres": "Winter tyres required",
     "speedRestrictionInOperation": "Speed restriction",
 }
+
+# Routine Google Routes notices that are not traffic exceptions
+_BOILERPLATE_WARNING_RE = re.compile(
+    r"^(?:this route has tolls\.?|hay peajes\.?|this route includes a (?:highway|motorway)\.?|esta ruta incluye una autopista\.?)$",
+    re.I,
+)
+
+
+def _humanize_enum(raw: str) -> str:
+    """Convert any unseen DATEX II camelCase enum into readable text."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", raw.strip())
+    spaced = re.sub(r"[_-]+", " ", spaced).strip()
+    return spaced[:1].upper() + spaced[1:].lower() if spaced else "Unknown"
+
+
+def filter_route_warnings(raw_warnings: list[str] | tuple[str, ...]) -> tuple[str, ...]:
+    """Drop routine toll/highway boilerplate, keeping real route exceptions."""
+    out: list[str] = []
+    for item in raw_warnings:
+        txt = str(item).strip()
+        if not txt or _BOILERPLATE_WARNING_RE.match(txt):
+            continue
+        out.append(txt)
+    return tuple(out)
 
 
 class DgtApiError(Exception):
@@ -182,18 +216,25 @@ def _is_chains_required(h: DgtIncident) -> bool:
 
 
 def _label_incident(h: DgtIncident) -> str:
-    if h.winter_equipment_type and h.winter_equipment_type in TYPE_LABELS:
-        return TYPE_LABELS[h.winter_equipment_type]
-    if h.management_type and h.management_type in TYPE_LABELS:
-        base = TYPE_LABELS[h.management_type]
+    if h.winter_equipment_type:
+        return TYPE_LABELS.get(h.winter_equipment_type) or _humanize_enum(
+            h.winter_equipment_type
+        )
+    if h.management_type:
+        base = TYPE_LABELS.get(h.management_type) or _humanize_enum(h.management_type)
         if not _applies_to_cars(h.vehicle_types) and h.vehicle_types:
-            return f"{base} ({', '.join(h.vehicle_types)})"
+            vlabels = ", ".join(_humanize_enum(v).lower() for v in h.vehicle_types)
+            return f"{base} ({vlabels})"
         return base
-    if h.speed_management_type and h.speed_management_type in TYPE_LABELS:
-        return TYPE_LABELS[h.speed_management_type]
+    if h.speed_management_type:
+        return TYPE_LABELS.get(h.speed_management_type) or _humanize_enum(
+            h.speed_management_type
+        )
     if h.poor_environment_type:
-        return f"Weather: {h.poor_environment_type}"
-    return h.management_type or h.record_kind or "unknown"
+        return f"Weather: {_humanize_enum(h.poor_environment_type).lower()}"
+    if h.record_kind:
+        return _humanize_enum(h.record_kind)
+    return "Traffic notice"
 
 
 def _incident_kind(h: DgtIncident) -> str:
@@ -706,6 +747,8 @@ class GoogleRoutesClient:
             "travelMode": "DRIVE",
             "routingPreference": "TRAFFIC_AWARE",
             "polylineQuality": "OVERVIEW",
+            "languageCode": "en-US",
+            "units": "METRIC",
             "departureTime": depart,
         }
         headers = {
@@ -755,7 +798,7 @@ class GoogleRoutesClient:
         )
         dist_m = int(route["distanceMeters"]) if route.get("distanceMeters") is not None else None
         desc = str(route["description"]).strip() if route.get("description") else None
-        warnings = tuple(str(w).strip() for w in (route.get("warnings") or []) if str(w).strip())
+        warnings = filter_route_warnings(route.get("warnings") or [])
 
         return RoutePolyline(
             origin_name=origin_name,

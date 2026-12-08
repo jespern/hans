@@ -4,7 +4,7 @@
  * Zero external runtime dependencies; adapts natively to HA light and dark themes.
  */
 
-const HANS_VERSION = "0.2.0";
+const HANS_VERSION = "0.2.1";
 
 const SHARED_STYLES = `
   :host {
@@ -1151,7 +1151,8 @@ class HansRoadCard extends HTMLElement {
   setConfig(config) {
     this._config = {
       title: "Road & DGT Status",
-      order: "to_first", // "to_first" or "from_first"
+      direction: "both", // "to", "from", or "both"
+      order: "to_first", // "to_first" or "from_first" (when direction === "both")
       a395_entity: "sensor.sierra_nevada_road_traffic_a_395_access_status",
       to_eta_entity: "sensor.sierra_nevada_road_traffic_drive_to_pradollano_eta",
       to_status_entity: "sensor.sierra_nevada_road_traffic_drive_to_pradollano_status",
@@ -1202,7 +1203,9 @@ class HansRoadCard extends HTMLElement {
     const desc = attrs.route_description;
     const age = fmtRelativeAge(attrs.route_generated_at);
     const label = attrs.name || fallbackLabel;
-    const warnings = attrs.route_warnings || [];
+    const warnings = (attrs.route_warnings || []).filter(
+      (w) => !/^(?:this route has tolls\.?|hay peajes\.?|this route includes a (?:highway|motorway)\.?|esta ruta incluye una autopista\.?)$/i.test(String(w).trim())
+    );
     const disrs = attrs.disruptions || [];
     const near = attrs.near_route || [];
 
@@ -1275,11 +1278,12 @@ class HansRoadCard extends HTMLElement {
     const fromEta = getState(h, c.from_eta_entity);
     const fromSt = getState(h, c.from_status_entity);
 
-    const hasRoutes = Boolean(toEta || fromEta || toSt || fromSt);
     const a395Disrs = aAttrs.disruptions || [];
-
-    const toHtml = this._renderDirection(toEta, toSt, "To Resort");
-    const fromHtml = this._renderDirection(fromEta, fromSt, "From Resort");
+    const showTo = c.direction === "to" || c.direction === "both";
+    const showFrom = c.direction === "from" || c.direction === "both";
+    const toHtml = showTo ? this._renderDirection(toEta, toSt, "To Resort") : "";
+    const fromHtml = showFrom ? this._renderDirection(fromEta, fromSt, "From Resort") : "";
+    const hasRoutes = Boolean(toHtml || fromHtml);
     const orderedRoutes = c.order === "from_first" ? fromHtml + toHtml : toHtml + fromHtml;
 
     this.shadowRoot.innerHTML = `

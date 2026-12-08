@@ -293,7 +293,12 @@ async def test_dgt_and_google_routes_clients() -> None:
                         "staticDuration": "6600s",
                         "distanceMeters": 192400,
                         "description": "A-92 and A-44",
-                        "warnings": ["This route has tolls."],
+                        "warnings": [
+                            "This route has tolls.",
+                            "Esta ruta incluye una autopista.",
+                            "Hay peajes",
+                            "Road may have winter closures.",
+                        ],
                     }
                 ]
             },
@@ -315,10 +320,27 @@ async def test_dgt_and_google_routes_clients() -> None:
     assert poly.static_duration_s == 6600
     assert poly.distance_m == 192400
     assert poly.description == "A-92 and A-44"
-    assert poly.warnings == ("This route has tolls.",)
+    # Routine toll/highway notices filtered out; real warning preserved
+    assert poly.warnings == ("Road may have winter closures.",)
+    # Request explicitly asks Google Routes for English + metric
+    post_calls = [c for c in session.calls if c[0] == "POST"]
+    assert post_calls[-1][2]["json"]["languageCode"] == "en-US"
     assert len(poly.coords) == 3
     assert re.match(r"\d{4}-\d{2}-\d{2}T", poly.generated_at)
 
     # Roundtrip serialization preserves new fields
     restored = RoutePolyline.from_dict(poly.to_dict())
     assert restored == poly
+
+
+def test_datex2_camel_case_labels_humanized() -> None:
+    """Regression: DATEX II enums like useOfSpecifiedLanesOrCarriagewaysAllowed must never leak raw camelCase."""
+    xml = _feed(
+        _rec("GR-3201", "useOfSpecifiedLanesOrCarriagewaysAllowed", km="6.2", from_km="0"),
+        _rec("A-395", "someFutureDatexEnumValue", km="15.0"),
+    )
+    _ft, hits = parse_dgt_xml(xml)
+    groups = group_disruptions(hits)
+    by_road = {g.road: g for g in groups}
+    assert by_road["GR-3201"].types == ["Restricted lane / carriageway use"]
+    assert by_road["A-395"].types == ["Some future datex enum value"]

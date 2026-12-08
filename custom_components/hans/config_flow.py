@@ -23,6 +23,7 @@ from .const import (
     CONF_ORIGIN_LON,
     CONF_ORIGIN_NAME,
     CONF_RESORT_SCAN_INTERVAL,
+    CONF_ROUTE_DIRECTION,
     CONF_ROUTE_ENABLED,
     CONF_ROUTE_SCAN_INTERVAL,
     CONF_ROUTE_THRESHOLD_M,
@@ -39,7 +40,16 @@ from .const import (
     DOMAIN,
     NAME,
     PRADOLLANO_COORDS,
+    ROUTE_DIRECTION_BOTH,
+    ROUTE_DIRECTION_FROM,
+    ROUTE_DIRECTION_TO,
 )
+
+ROUTE_DIRECTION_OPTIONS = {
+    ROUTE_DIRECTION_TO: "Origin → Destination only",
+    ROUTE_DIRECTION_FROM: "Destination → Origin only",
+    ROUTE_DIRECTION_BOTH: "Both directions",
+}
 
 
 def _validate_route_fields(data: dict[str, Any]) -> dict[str, str]:
@@ -111,6 +121,9 @@ class HansConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Optional(CONF_DEST_NAME, default=DEFAULT_DEST_NAME): str,
                 vol.Optional(CONF_DEST_LAT, default=PRADOLLANO_COORDS[0]): vol.Coerce(float),
                 vol.Optional(CONF_DEST_LON, default=PRADOLLANO_COORDS[1]): vol.Coerce(float),
+                vol.Optional(
+                    CONF_ROUTE_DIRECTION, default=ROUTE_DIRECTION_BOTH
+                ): vol.In(ROUTE_DIRECTION_OPTIONS),
                 vol.Required(CONF_GOOGLE_API_KEY, default=""): str,
                 vol.Optional(
                     CONF_ROUTE_SCAN_INTERVAL, default=DEFAULT_ROUTE_SCAN_INTERVAL
@@ -188,6 +201,10 @@ class HansOptionsFlow(OptionsFlow):
                     CONF_DEST_LON,
                     default=cur.get(CONF_DEST_LON, PRADOLLANO_COORDS[1]),
                 ): vol.Coerce(float),
+                vol.Optional(
+                    CONF_ROUTE_DIRECTION,
+                    default=cur.get(CONF_ROUTE_DIRECTION, ROUTE_DIRECTION_BOTH),
+                ): vol.In(ROUTE_DIRECTION_OPTIONS),
                 vol.Optional(
                     CONF_GOOGLE_API_KEY,
                     default=cur.get(CONF_GOOGLE_API_KEY, ""),

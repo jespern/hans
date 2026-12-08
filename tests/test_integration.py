@@ -24,10 +24,12 @@ from custom_components.hans.const import (
     CONF_ORIGIN_LAT,
     CONF_ORIGIN_LON,
     CONF_ORIGIN_NAME,
+    CONF_ROUTE_DIRECTION,
     CONF_ROUTE_ENABLED,
     CONF_ROUTE_SCAN_INTERVAL,
     DOMAIN,
     EVENT_PRICE_CHANGED,
+    ROUTE_DIRECTION_FROM,
     SERVICE_REFRESH_ROUTE,
 )
 
@@ -236,3 +238,45 @@ async def test_bidirectional_route_watch_and_refresh_service(
         await hass.services.async_call(DOMAIN, SERVICE_REFRESH_ROUTE, blocking=True)
         await hass.async_block_till_done()
         assert route_mock.call_count == 4
+
+
+@pytest.mark.asyncio
+async def test_single_direction_route_watch_fetches_only_one_direction(
+    hass: HomeAssistant,
+    resort_snapshot: ResortSnapshot,
+    skipass_snapshot: SkipassSnapshot,
+    dgt_parsed: tuple[str | None, list[DgtIncident]],
+    forecast_snapshot: ForecastSnapshot,
+    sample_route_from: RoutePolyline,
+) -> None:
+    """Single-direction mode (e.g. snow house -> coast) makes 1 Google call and exposes only that direction."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DOMAIN,
+        data={
+            CONF_ROUTE_ENABLED: True,
+            CONF_ROUTE_DIRECTION: ROUTE_DIRECTION_FROM,
+            CONF_ORIGIN_NAME: "Malaga",
+            CONF_ORIGIN_LAT: 36.6749,
+            CONF_ORIGIN_LON: -4.4991,
+            CONF_GOOGLE_API_KEY: "test-key",
+            CONF_ROUTE_SCAN_INTERVAL: 1800,
+        },
+    )
+    entry.add_to_hass(hass)
+
+    route_mock = AsyncMock(return_value=sample_route_from)
+
+    with (
+        patch("custom_components.hans.coordinator.ResortClient.fetch", AsyncMock(return_value=resort_snapshot)),
+        patch("custom_components.hans.coordinator.SkipassClient.fetch", AsyncMock(return_value=skipass_snapshot)),
+        patch("custom_components.hans.coordinator.DgtClient.fetch_all_incidents", AsyncMock(return_value=dgt_parsed)),
+        patch("custom_components.hans.coordinator.ForecastClient.fetch", AsyncMock(return_value=forecast_snapshot)),
+        patch("custom_components.hans.coordinator.GoogleRoutesClient.fetch_route", route_mock),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        assert route_mock.call_count == 1
+        assert hass.states.get("sensor.sierra_nevada_road_traffic_drive_from_pradollano_eta") is not None
+        assert hass.states.get("sensor.sierra_nevada_road_traffic_drive_to_pradollano_eta") is None

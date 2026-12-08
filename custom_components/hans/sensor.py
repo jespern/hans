@@ -536,7 +536,7 @@ TRAFFIC_CORE_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
     ),
 )
 
-TRAFFIC_ROUTE_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
+TRAFFIC_ROUTE_TO_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
     HansSensorDescription(
         key="route_to_resort_eta",
         name="Drive to Pradollano ETA",
@@ -563,6 +563,9 @@ TRAFFIC_ROUTE_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda d: d.route_to_resort.traffic_delay_min if d.route_to_resort else None,
     ),
+)
+
+TRAFFIC_ROUTE_FROM_SENSORS: tuple[HansSensorDescription[TrafficSnapshot], ...] = (
     HansSensorDescription(
         key="route_from_resort_eta",
         name="Drive from Pradollano ETA",
@@ -679,9 +682,12 @@ async def async_setup_entry(
         entities.append(HansSensor(rt.skipass, entry.entry_id, DEVICE_SKIPASS, s_desc))
     for t_desc in TRAFFIC_CORE_SENSORS:
         entities.append(HansSensor(rt.traffic, entry.entry_id, DEVICE_TRAFFIC, t_desc))
-    if rt.route.is_enabled:
-        for rt_desc in TRAFFIC_ROUTE_SENSORS:
-            entities.append(HansSensor(rt.traffic, entry.entry_id, DEVICE_TRAFFIC, rt_desc))
+    if rt.route.tracks_to:
+        for rt_to_desc in TRAFFIC_ROUTE_TO_SENSORS:
+            entities.append(HansSensor(rt.traffic, entry.entry_id, DEVICE_TRAFFIC, rt_to_desc))
+    if rt.route.tracks_from:
+        for rt_from_desc in TRAFFIC_ROUTE_FROM_SENSORS:
+            entities.append(HansSensor(rt.traffic, entry.entry_id, DEVICE_TRAFFIC, rt_from_desc))
     for f_desc in FORECAST_SENSORS:
         entities.append(HansSensor(rt.forecast, entry.entry_id, DEVICE_WEATHER, f_desc))
 

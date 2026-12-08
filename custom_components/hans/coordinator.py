@@ -48,6 +48,7 @@ from .const import (
     CONF_ORIGIN_LON,
     CONF_ORIGIN_NAME,
     CONF_RESORT_SCAN_INTERVAL,
+    CONF_ROUTE_DIRECTION,
     CONF_ROUTE_ENABLED,
     CONF_ROUTE_SCAN_INTERVAL,
     CONF_ROUTE_THRESHOLD_M,
@@ -64,6 +65,9 @@ from .const import (
     DOMAIN,
     EVENT_PRICE_CHANGED,
     PRADOLLANO_COORDS,
+    ROUTE_DIRECTION_BOTH,
+    ROUTE_DIRECTION_FROM,
+    ROUTE_DIRECTION_TO,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -250,20 +254,43 @@ class RouteCoordinator(DataUpdateCoordinator[RoutePair | None]):
             and _opt(self._entry, CONF_ORIGIN_LON, None) is not None
         )
 
+    @property
+    def direction(self) -> str:
+        val = str(_opt(self._entry, CONF_ROUTE_DIRECTION, ROUTE_DIRECTION_BOTH))
+        if val in (ROUTE_DIRECTION_TO, ROUTE_DIRECTION_FROM, ROUTE_DIRECTION_BOTH):
+            return val
+        return ROUTE_DIRECTION_BOTH
+
+    @property
+    def tracks_to(self) -> bool:
+        return self.is_enabled and self.direction in (ROUTE_DIRECTION_TO, ROUTE_DIRECTION_BOTH)
+
+    @property
+    def tracks_from(self) -> bool:
+        return self.is_enabled and self.direction in (ROUTE_DIRECTION_FROM, ROUTE_DIRECTION_BOTH)
+
     async def async_load_cached(self) -> RoutePair | None:
         """Load previously persisted route polylines without calling Google."""
         if self._loaded_from_store:
             return self.data
         self._loaded_from_store = True
         stored = await self._store.async_load()
-        if isinstance(stored, dict) and "to_resort" in stored and "from_resort" in stored:
+        if isinstance(stored, dict):
             try:
-                pair = RoutePair(
-                    to_resort=RoutePolyline.from_dict(stored["to_resort"]),
-                    from_resort=RoutePolyline.from_dict(stored["from_resort"]),
+                to_r = (
+                    RoutePolyline.from_dict(stored["to_resort"])
+                    if self.tracks_to and isinstance(stored.get("to_resort"), dict)
+                    else None
                 )
-                self.async_set_updated_data(pair)
-                return pair
+                from_r = (
+                    RoutePolyline.from_dict(stored["from_resort"])
+                    if self.tracks_from and isinstance(stored.get("from_resort"), dict)
+                    else None
+                )
+                if to_r is not None or from_r is not None:
+                    pair = RoutePair(to_resort=to_r, from_resort=from_r)
+                    self.async_set_updated_data(pair)
+                    return pair
             except (KeyError, TypeError, ValueError) as err:
                 _LOGGER.warning("Ignoring corrupt cached HANS route data: %s", err)
         return None
@@ -285,17 +312,25 @@ class RouteCoordinator(DataUpdateCoordinator[RoutePair | None]):
         )
         client = GoogleRoutesClient(async_get_clientsession(self.hass), api_key=api_key)
         try:
-            to_resort = await client.fetch_route(
-                origin=origin,
-                dest=dest,
-                origin_name=origin_name,
-                dest_name=dest_name,
+            to_resort = (
+                await client.fetch_route(
+                    origin=origin,
+                    dest=dest,
+                    origin_name=origin_name,
+                    dest_name=dest_name,
+                )
+                if self.tracks_to
+                else None
             )
-            from_resort = await client.fetch_route(
-                origin=dest,
-                dest=origin,
-                origin_name=dest_name,
-                dest_name=origin_name,
+            from_resort = (
+                await client.fetch_route(
+                    origin=dest,
+                    dest=origin,
+                    origin_name=dest_name,
+                    dest_name=origin_name,
+                )
+                if self.tracks_from
+                else None
             )
         except GoogleRoutesApiError as err:
             raise UpdateFailed(str(err)) from err
@@ -303,8 +338,8 @@ class RouteCoordinator(DataUpdateCoordinator[RoutePair | None]):
         pair = RoutePair(to_resort=to_resort, from_resort=from_resort)
         await self._store.async_save(
             {
-                "to_resort": to_resort.to_dict(),
-                "from_resort": from_resort.to_dict(),
+                "to_resort": to_resort.to_dict() if to_resort else None,
+                "from_resort": from_resort.to_dict() if from_resort else None,
             }
         )
         return pair
@@ -344,20 +379,22 @@ class TrafficCoordinator(DataUpdateCoordinator[TrafficSnapshot]):
         route_from = None
         pair = self._route_coordinator.data
         if pair is not None:
-            route_to = assess_route(
-                f"{pair.to_resort.origin_name} → {pair.to_resort.dest_name}",
-                pair.to_resort,
-                feed_time,
-                all_hits,
-                threshold_m=threshold,
-            )
-            route_from = assess_route(
-                f"{pair.from_resort.origin_name} → {pair.from_resort.dest_name}",
-                pair.from_resort,
-                feed_time,
-                all_hits,
-                threshold_m=threshold,
-            )
+            if pair.to_resort is not None:
+                route_to = assess_route(
+                    f"{pair.to_resort.origin_name} → {pair.to_resort.dest_name}",
+                    pair.to_resort,
+                    feed_time,
+                    all_hits,
+                    threshold_m=threshold,
+                )
+            if pair.from_resort is not None:
+                route_from = assess_route(
+                    f"{pair.from_resort.origin_name} → {pair.from_resort.dest_name}",
+                    pair.from_resort,
+                    feed_time,
+                    all_hits,
+                    threshold_m=threshold,
+                )
 
         return TrafficSnapshot(
             feed_time=feed_time,

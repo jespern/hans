@@ -18,6 +18,7 @@
           "dest_name": "Nombre del destino (p. ej. Casa nieve, Pradollano)",
           "dest_lat": "Latitud de destino",
           "dest_lon": "Longitud de destino",
+          "route_direction": "Dirección(es) a seguir",
           "google_api_key": "Clave API de Google Routes",
           "route_scan_interval": "Intervalo de actualización de ruta (segundos, 0 = manual)",
           "route_threshold_m": "Distancia máxima a la ruta para incidencias DGT (metros)"
@@ -49,6 +50,7 @@
           "dest_name": "Nombre del destino",
           "dest_lat": "Latitud de destino",
           "dest_lon": "Longitud de destino",
+          "route_direction": "Dirección(es) a seguir",
           "google_api_key": "Clave API de Google Routes",
           "route_scan_interval": "Intervalo de ruta (segundos, 0 = manual)",
           "route_threshold_m": "Umbral DGT en ruta (metros)"

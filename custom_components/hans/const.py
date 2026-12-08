@@ -21,6 +21,7 @@ CONF_FORECAST_SCAN_INTERVAL: Final = "forecast_scan_interval"
 CONF_ROUTE_SCAN_INTERVAL: Final = "route_scan_interval"
 
 CONF_ROUTE_ENABLED: Final = "route_enabled"
+CONF_ROUTE_DIRECTION: Final = "route_direction"
 CONF_ORIGIN_NAME: Final = "origin_name"
 CONF_ORIGIN_LAT: Final = "origin_lat"
 CONF_ORIGIN_LON: Final = "origin_lon"
@@ -29,6 +30,10 @@ CONF_DEST_LAT: Final = "dest_lat"
 CONF_DEST_LON: Final = "dest_lon"
 CONF_GOOGLE_API_KEY: Final = "google_api_key"
 CONF_ROUTE_THRESHOLD_M: Final = "route_threshold_m"
+
+ROUTE_DIRECTION_BOTH: Final = "both"
+ROUTE_DIRECTION_TO: Final = "to"
+ROUTE_DIRECTION_FROM: Final = "from"
 
 # Default polling intervals (seconds)
 DEFAULT_RESORT_SCAN_INTERVAL: Final = 300  # 5 min (ETag conditional GET)

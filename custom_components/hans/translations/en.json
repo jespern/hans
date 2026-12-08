@@ -18,6 +18,7 @@
           "dest_name": "Destination label (e.g. Snow House, Pradollano)",
           "dest_lat": "Destination latitude",
           "dest_lon": "Destination longitude",
+          "route_direction": "Direction(s) to track",
           "google_api_key": "Google Routes API key",
           "route_scan_interval": "Route ETA refresh interval (seconds, 0 = manual only)",
           "route_threshold_m": "On-route DGT matching threshold (metres)"
@@ -49,6 +50,7 @@
           "dest_name": "Destination label",
           "dest_lat": "Destination latitude",
           "dest_lon": "Destination longitude",
+          "route_direction": "Direction(s) to track",
           "google_api_key": "Google Routes API key",
           "route_scan_interval": "Route ETA poll interval (seconds, 0 = manual only)",
           "route_threshold_m": "On-route DGT matching threshold (metres)"
